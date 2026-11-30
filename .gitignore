@@ -4,3 +4,4 @@ modules/
 environments
 rack/log
 rack/tmp
+legacy-xrootd/
