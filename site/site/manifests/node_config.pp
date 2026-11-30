@@ -1,6 +1,22 @@
-# node config
-class site::node_config {
+# @summary Manage node configuration and Facter settings.
+# @param facter_blocklist Fact names and groups to omit from collection.
+class site::node_config (
+  Array[String[1]] $facter_blocklist = ['cpuinfo'],
+) {
   include stdlib
+
+  file { '/etc/puppetlabs/facter':
+    ensure => directory,
+  }
+
+  $facter_config = stdlib::to_json({ 'facts' => { 'blocklist' => $facter_blocklist } })
+  file { '/etc/puppetlabs/facter/facter.conf':
+    ensure  => file,
+    owner   => 'root',
+    group   => 'root',
+    mode    => '0644',
+    content => "${facter_config}\n",
+  }
 
   $node_info = lookup('site::node_info', Hash, deep, {})
   $site_info = lookup('site::site_info', Hash, deep, {})
@@ -15,9 +31,9 @@ class site::node_config {
   # }
 
   if $node_info or $site_info {
-    file { [
-        '/etc/puppetlabs/facter/',
-    '/etc/puppetlabs/facter/facts.d']: ensure => directory, }
+    file { '/etc/puppetlabs/facter/facts.d':
+      ensure => directory,
+    }
 
     if ($site_info and $site_info['hepspec06_baseline']) {
       if ($node_info and $node_info['hepspec06']) {
