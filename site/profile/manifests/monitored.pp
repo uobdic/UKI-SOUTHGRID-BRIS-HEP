@@ -11,10 +11,6 @@ class profile::monitored (
   Boolean $use_central_logging = true,
   Boolean $use_process_accounting = true,
 ) {
-  notify {
-    "Settings for monitoring: prometheus=${use_prometheus}, smartd=${use_smartd},\
-     central_logging=${use_central_logging}, psacct=${use_process_accounting}":
-  }
   $role = lookup('site::node_info::role', String, 'deep', 'unknown')
   if $use_prometheus {
     # some nodes already have prometheus due to their services
