@@ -6,12 +6,19 @@ class profile::xrootd::server {
 
   # Apply shared CephFS directory metadata from one host.
   if $trusted['certname'] == 'io02.phy.bris.ac.uk' {
-    file { '/xrootd/cms':
-      ensure  => directory,
-      owner   => 'xrootd',
-      group   => 'cms',
-      mode    => '2750',
-      require => Mount['/xrootd'],
+    $vo_groups = [
+      'alice', 'atlas', 'cms', 'dteam', 'dune', 'gridpp',
+      'ilc', 'lsst', 'lz', 'mu3e', 'ops', 'wlcg',
+    ]
+
+    $vo_groups.each |String $vo| {
+      file { "/xrootd/${vo}":
+        ensure  => directory,
+        owner   => 'xrootd',
+        group   => $vo,
+        mode    => '2750',
+        require => [Mount['/xrootd'], User['xrootd'], Group[$vo]],
+      }
     }
   }
 }
