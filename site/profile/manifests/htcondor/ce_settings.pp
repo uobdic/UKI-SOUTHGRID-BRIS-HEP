@@ -64,6 +64,18 @@ class profile::htcondor::ce_settings (
     }
   }
 
+  # Preserve the VOMS identity used by lcgce02's SSL map independently of APEL.
+  if $trusted['certname'] == 'lcgce02.phy.bris.ac.uk' {
+    file { '/etc/condor-ce/config.d/99-use-voms.conf':
+      ensure  => file,
+      owner   => 'root',
+      group   => 'root',
+      mode    => '0644',
+      content => "USE_VOMS_ATTRIBUTES = True\n",
+      notify  => Exec['condor_ce_reconfig'],
+    }
+  }
+
   # VoName from the pool account (Owner): a regex entry is written /re/, anything
   # else is an exact name.
   $owner_vo_entries = ($accounting_map + $owner_vos).map |$e| {
