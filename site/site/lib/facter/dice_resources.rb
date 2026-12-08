@@ -1,4 +1,4 @@
-# Draft custom fact for physical DICE workers.
+# Draft custom fact for Linux DICE hosts.
 require 'facter'
 require 'json'
 require 'open3'
@@ -58,6 +58,8 @@ module DiceResourceFact
 
   def self.ceph_raw_bytes(devices)
     sizes = device_sizes(devices)
+    return 0 if sizes.empty?
+
     listing = JSON.parse(command(
       'lvs', '--readonly', '--reportformat', 'json',
       '-o', 'lv_path,lv_tags'
@@ -122,7 +124,6 @@ end
 
 Facter.add(:dice_resources) do
   confine kernel: 'Linux'
-  confine { Facter.value(:networking)&.fetch('hostname', '')&.match?(/\Ahd\d+\z/) }
   setcode do
     os = Facter.value(:os) || {}
     legacy_storage = os['family'] == 'RedHat' && os.dig('release', 'major') == '7'
