@@ -98,7 +98,7 @@ class profile::htcondor::execute (
   # Scaling factor: neutral if baseline is missing/zero.
   $accounting_scale_factor = $baseline_per_core ? {
     0       => 1.0,
-    default => ($node_hepscore_per_core / $baseline_per_core),
+    default => (Float($node_hepscore_per_core) / $baseline_per_core),
   }
 
   $apel_scaling          = sprintf('%.6f', $accounting_scale_factor)
