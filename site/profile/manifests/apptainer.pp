@@ -19,6 +19,14 @@ class profile::apptainer {
       source => "puppet:///modules/${module_name}/etc/condor/get_bind_mounts",
       mode   => '0755',
     }
+    if lookup('profile::htcondor::execute::install_package', Boolean, 'first', false) {
+      Package['condor'] -> File[
+        '/etc/condor/config.d/50-container.conf',
+        '/etc/condor/container_wrapper',
+        '/etc/condor/get_bind_mounts',
+      ] -> File['/usr/bin/apptainer'] -> Service['condor']
+    }
+
     # overwrite /usr/bin/apptainer with a wrapper script
     file { '/usr/bin/apptainer':
       ensure  => link,

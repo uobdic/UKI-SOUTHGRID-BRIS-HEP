@@ -12,16 +12,8 @@ class profile::auditor::htcondor_client (
   Stdlib::Absolutepath $token_dir = '/etc/auditor/condor-token',
   String[1] $collector_host = 'htc01.dice.priv',
 ) {
-  # Official release RPM: ships /etc/yum.repos.d/htcondor.repo and the GPG key.
-  package { 'htcondor-release':
-    ensure   => present,
-    provider => 'rpm',
-    source   => 'https://htcss-downloads.chtc.wisc.edu/repo/24.x/htcondor-release-current.el9.noarch.rpm',
-  }
-
-  package { 'condor':
-    ensure  => $version,
-    require => Package['htcondor-release'],
+  class { 'profile::htcondor::packages':
+    version => $version,
   }
 
   service { 'condor':

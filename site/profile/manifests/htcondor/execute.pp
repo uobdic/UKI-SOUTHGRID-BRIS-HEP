@@ -1,9 +1,13 @@
 # class to configre a HTC execute node (worker node)
+# @param install_package [Boolean]: Bootstrap Condor from the shared EL9 repository
+# @param package_version [String]: Condor RPM version for package bootstrap
 # @param num_cpus [Integer] number of CPUs to allocate for HTCondor
 # @param num_gpus [Integer] number of GPUs to allocate for HTCondor
 # @param reserved_memory [Integer] amount of memory to reserve for the system - HTCondor will not use this memory
 # @param execute_dir_base [String] base directory for the execute node - the execute node will create a subdirectory with its hostname
 class profile::htcondor::execute (
+  Boolean $install_package = false,
+  String[1] $package_version = '24.12.24',
   Integer $num_cpus = -1,
   Integer $num_gpus = 0,
   Integer $reserved_memory = 0,
@@ -13,6 +17,19 @@ class profile::htcondor::execute (
 ) {
   $execute_dir = "${execute_dir_base}/${facts['networking']['fqdn']}"
   $worker_cfg = '/etc/condor/config.d/20_worker.cfg'
+
+  if $install_package {
+    class { 'profile::htcondor::packages':
+      version => $package_version,
+    }
+
+    Package['condor'] -> File[
+      $execute_dir,
+      $worker_cfg,
+      '/etc/condor/config.d/00-site-common.conf',
+      '/etc/condor/config.d/999_off.config',
+    ] -> Service['condor']
+  }
 
   exec { 'create HTCondor scratch directory tree':
     command => ['/usr/bin/mkdir', '-p', '--', $execute_dir_base],
