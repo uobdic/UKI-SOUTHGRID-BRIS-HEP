@@ -20,40 +20,48 @@ class profile::firewalld (
   Integer $drop_priority = 50,
   Integer $accept_priority = 60,
 ) {
-  include firewalld
+  $node_info = lookup('site::node_info', Hash, 'deep', {})
+  $legacy_worker = $facts['os']['family'] == 'RedHat' and
+    $facts['os']['release']['major'] == '7' and
+    $node_info['role'] == 'htcondor_worker'
 
-  $accepts = lookup('profile::firewalld::accepts', Hash, 'deep', {})
-  $drops   = lookup('profile::firewalld::drops',   Hash, 'deep', {})
+  # EL7 workers keep the iptables rules installed on the host.
+  unless $legacy_worker {
+    include firewalld
 
-  $accepts_ipset = $accepts.filter |$title, $rule| {
-    $rule =~ Hash and profile::firewalld_ipset_candidate($rule)
+    $accepts = lookup('profile::firewalld::accepts', Hash, 'deep', {})
+    $drops   = lookup('profile::firewalld::drops',   Hash, 'deep', {})
+
+    $accepts_ipset = $accepts.filter |$title, $rule| {
+      $rule =~ Hash and profile::firewalld_ipset_candidate($rule)
+    }
+    $accepts_rich = $accepts.filter |$title, $rule| {
+      !($rule =~ Hash and profile::firewalld_ipset_candidate($rule))
+    }
+
+    $drops_ipset = $drops.filter |$title, $rule| {
+      $rule =~ Hash and profile::firewalld_ipset_candidate($rule)
+    }
+    $drops_rich = $drops.filter |$title, $rule| {
+      !($rule =~ Hash and profile::firewalld_ipset_candidate($rule))
+    }
+
+    # 1) Source-only rules -> ipsets + small number of rich rules
+    profile::firewalld::ipsets { 'ipset-lists':
+      accepts         => $accepts_ipset,
+      drops           => $drops_ipset,
+      zone            => $zone,
+      notes_path      => $notes_path,
+      ipset_prefix    => $ipset_prefix,
+      drop_priority   => $drop_priority,
+      accept_priority => $accept_priority,
+    }
+
+    # 2) Everything else -> normal rich rules (as you do today)
+    $accept_defaults = { ensure => present, zone => $zone, action => 'accept' }
+    $drop_defaults   = { ensure => present, zone => $zone, action => 'drop' }
+
+    create_resources('firewalld_rich_rule', $accepts_rich, $accept_defaults)
+    create_resources('firewalld_rich_rule', $drops_rich,   $drop_defaults)
   }
-  $accepts_rich = $accepts.filter |$title, $rule| {
-    !($rule =~ Hash and profile::firewalld_ipset_candidate($rule))
-  }
-
-  $drops_ipset = $drops.filter |$title, $rule| {
-    $rule =~ Hash and profile::firewalld_ipset_candidate($rule)
-  }
-  $drops_rich = $drops.filter |$title, $rule| {
-    !($rule =~ Hash and profile::firewalld_ipset_candidate($rule))
-  }
-
-  # 1) Source-only rules -> ipsets + small number of rich rules
-  profile::firewalld::ipsets { 'ipset-lists':
-    accepts         => $accepts_ipset,
-    drops           => $drops_ipset,
-    zone            => $zone,
-    notes_path      => $notes_path,
-    ipset_prefix    => $ipset_prefix,
-    drop_priority   => $drop_priority,
-    accept_priority => $accept_priority,
-  }
-
-  # 2) Everything else -> normal rich rules (as you do today)
-  $accept_defaults = { ensure => present, zone => $zone, action => 'accept' }
-  $drop_defaults   = { ensure => present, zone => $zone, action => 'drop' }
-
-  create_resources('firewalld_rich_rule', $accepts_rich, $accept_defaults)
-  create_resources('firewalld_rich_rule', $drops_rich,   $drop_defaults)
 }
