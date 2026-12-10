@@ -1,0 +1,22 @@
+<%- | String[1] $publication | -%>
+[Unit]
+Description=DICE Yum repository
+Requires=docker.service
+After=docker.service
+RequiresMountsFor=/exports/software/dice/yum/repo
+AssertPathIsMountPoint=/exports/software
+AssertPathIsDirectory=/exports/software/dice/yum/repo
+
+[Service]
+Environment=IMAGE=sha256:6c4f4e49825cff8472c4b17b2c8a467035490795da8a99cb10a20e2b1b139b06
+Environment=ARCHIVE=/exports/software/dice/yum/images/dice-yumrepo.tar.gz
+Environment=ARCHIVE_SHA256=bd05a3748d99de08deaa39253431f1035e035d832bb2212b986cb5a29e0a11c6
+ExecStartPre=/bin/sh -ec 'if ! /usr/bin/docker image inspect "$$IMAGE" >/dev/null 2>&1; then echo "$$ARCHIVE_SHA256  $$ARCHIVE" | /usr/bin/sha256sum --check -; /usr/bin/docker image load --input "$$ARCHIVE"; fi'
+ExecStart=/usr/bin/docker run --pull=never --rm --name dice-yum-repo-managed --publish <%= $publication %> --mount type=bind,src=/exports/software/dice/yum/repo,dst=/yum,readonly ${IMAGE}
+ExecStop=/usr/bin/docker stop dice-yum-repo-managed
+Restart=always
+RestartSec=5s
+TimeoutStartSec=180s
+
+[Install]
+WantedBy=multi-user.target
