@@ -1,5 +1,6 @@
 <%- |
   String $connection,
+  Optional[String] $uuid = undef,
   String $ipv4,
   String $gateway4,
   Array[String] $dns4,
@@ -10,6 +11,9 @@
 | -%>
 [connection]
 id=<%= $connection %>
+<% if $uuid { -%>
+uuid=<%= $uuid %>
+<% } -%>
 type=ethernet
 interface-name=<%= $connection %>
 autoconnect=true
