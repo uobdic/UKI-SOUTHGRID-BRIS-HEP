@@ -1,0 +1,4 @@
+<%- | String[1] $manager_hostname | -%>
+CONDOR_HOST = <%= $manager_hostname %>
+# For details, run condor_config_val use role:get_htcondor_central_manager
+use role:get_htcondor_central_manager
