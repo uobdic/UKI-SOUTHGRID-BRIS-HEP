@@ -1,13 +1,16 @@
 # profile/manifests/network/nmconnection.pp
 class profile::network::nmconnection {
-  $defaults  = lookup('site::network_defaults', Hash, 'first', {})
   $node_info = lookup('site::node_info', Hash, 'first', {})
   $network   = $node_info.dig('network') ? {
     undef   => {},
     default => $node_info.dig('network'),
   }
 
-  if $network.dig('connection') {
+  if $facts['os']['family'] == 'RedHat'
+    and $facts['os']['release']['major'] == '9'
+    and $node_info['managed_network'] == true
+    and $network.dig('connection') {
+    $defaults = lookup('site::network_defaults', Hash, 'first', {})
     profile::network::nminterface { $network['connection']:
       ipv4        => $network['ipv4'],
       ipv6        => $network.dig('ipv6'),
