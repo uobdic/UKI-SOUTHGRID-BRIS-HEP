@@ -1,5 +1,5 @@
 # Limit network namespace creation on Linux hosts.
-# Disabling the mitigation restores the configured positive namespace limit.
+# When disabled, restore the fallback only if the running limit is zero.
 class profile::security::network_namespaces (
   Boolean $enabled = true,
   Integer[1] $restored_limit = 127166,
@@ -33,7 +33,7 @@ class profile::security::network_namespaces (
 
       exec { 'restore network namespace limit':
         command => "/usr/sbin/sysctl -w user.max_net_namespaces=${restored_limit}",
-        unless  => "/bin/sh -c 'test \"$(/usr/sbin/sysctl -n user.max_net_namespaces)\" -eq ${restored_limit}'",
+        onlyif  => '/usr/bin/grep -qx 0 /proc/sys/user/max_net_namespaces',
         require => File['/etc/sysctl.d/92-max_net_namespaces.conf'],
       }
     }

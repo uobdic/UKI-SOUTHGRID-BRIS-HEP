@@ -1,6 +1,8 @@
 ---
 profile::base::automatic_updates: false
 profile::users::nfs_homes: false
+# virtlogd and irqbalance create private network namespaces at startup.
+profile::security::network_namespaces::enabled: false
 
 classes:
   - profile::security::disable_nested_kvm
