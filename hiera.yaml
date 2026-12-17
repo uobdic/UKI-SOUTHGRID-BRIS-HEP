@@ -19,6 +19,9 @@ hierarchy:
       - "users/%{::node_info.admin_accounts}.yaml"
   - name: "Foreman hostgroups"
     mapped_paths: [sorted_path_array, tmp, "hostgroups/%{tmp}.yaml"]
+  - name: "Private role settings"
+    datadir: modules/site_private/hieradata
+    path: "roles/%{::node_info.role}.yaml"
   - name: "Top level public site settings"
     paths:
       - "virtual/%{::is_virtual}.yaml"
