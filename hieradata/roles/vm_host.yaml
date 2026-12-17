@@ -2,6 +2,7 @@
 profile::base::automatic_updates: false
 
 classes:
+  - profile::security::disable_nested_kvm
   - profile::cephfs
   - packages::manage
 
