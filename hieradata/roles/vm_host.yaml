@@ -1,5 +1,6 @@
 ---
 profile::base::automatic_updates: false
+profile::users::nfs_homes: false
 
 classes:
   - profile::security::disable_nested_kvm

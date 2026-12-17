@@ -38,10 +38,33 @@ class profile::users (
   create_resources('group', $groups, $defaults)
   # ssh keys are deployed by accounts only where homes are local; on NFS-home
   # nodes /users is shared and the keys are managed on sts (see below)
+  $local_vm_homes = (!$nfs_homes and $node_info['role'] == 'vm_host')
+  if $local_vm_homes and $facts['mountpoints'] and $facts['mountpoints']['/users'] {
+    warning('The VM host still mounts /users. Review and retire the mount after verifying local administrator access.')
+  }
+
   $account_users = Hash($users.map |$name, $acct| {
-    $nfs_homes ? {
-      true    => [$name, $acct - 'sshkeys'],
-      default => [$name, $acct],
+    if $nfs_homes {
+      [$name, $acct - 'sshkeys']
+    } elsif $local_vm_homes and $acct['ensure'] == 'absent' {
+      # An old passwd entry may still point at shared data.
+      [$name, $acct + { 'managehome' => false }]
+    } elsif $local_vm_homes {
+      $home = "/home/${name}"
+      # Only unlink the legacy link created below. Block account management
+      # for unexpected links so SSH keys cannot be written through them.
+      exec { "detach_users_home_${name}":
+        command => [
+          '/bin/sh', '-c',
+          'test "$(/usr/bin/readlink -- "$1")" = "$2" && /usr/bin/unlink -- "$1"',
+          'sh', $home, "/users/${name}",
+        ],
+        onlyif  => "/usr/bin/test -L ${home}",
+        before  => Accounts::User[$name],
+      }
+      [$name, $acct + { 'home' => $home }]
+    } else {
+      [$name, $acct]
     }
   })
   create_resources('accounts::user', $account_users, $acc_defaults)
