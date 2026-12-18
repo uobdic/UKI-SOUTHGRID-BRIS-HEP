@@ -1,7 +1,7 @@
 # Main entry point for xrootd configuration.
 class profile::xrootd (
   Enum['server', 'redirector', 'standalone'] $role = 'server',
-  Pattern[/^[0-9]+[.][0-9]+[.][0-9]+-[0-9]+[.]el[0-9]+$/] $xrootd_version = '6.2.1-1.el9',
+  Pattern[/^[0-9]+[.][0-9]+[.][0-9]+-[0-9]+[.]el[0-9]+$/] $xrootd_version = '6.2.2-1.el9',
   String $secrets_root = '/.secrets',
   Array[String] $xrootd_packages = [
     'xrootd',
